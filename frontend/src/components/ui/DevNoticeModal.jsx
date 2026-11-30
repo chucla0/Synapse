@@ -3,19 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { X, AlertTriangle, Clock, CalendarSync, Rocket } from 'lucide-react';
 import './DevNoticeModal.css';
 
-const DevNoticeModal = () => {
+const DevNoticeModal = ({ isOpen, setIsOpen }) => {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    const hasSeenNotice = localStorage.getItem('synapse_dev_notice_seen');
-    if (!hasSeenNotice) {
-      setIsOpen(true);
-    }
-  }, []);
 
   const handleClose = () => {
-    localStorage.setItem('synapse_dev_notice_seen', 'true');
+    try {
+      localStorage.setItem('synapse_dev_notice_seen', 'true');
+    } catch {
+      // storage blocked: the notice will show again next time
+    }
     setIsOpen(false);
   };
 
@@ -85,17 +81,26 @@ const DevNoticeModal = () => {
   );
 };
 
-// Small persistent pill so it is always clear this is a personal demo
-const DemoBadge = () => {
+// Persistent button so it is always clear this is a personal demo; it reopens the notice
+const DemoNotice = () => {
   const { t } = useTranslation();
-  return <div className="demo-badge">{t('demo_banner', 'Demo personal · proyecto de prueba')}</div>;
-};
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      return !localStorage.getItem('synapse_dev_notice_seen');
+    } catch {
+      return true;
+    }
+  });
 
-const DemoNotice = () => (
-  <>
-    <DemoBadge />
-    <DevNoticeModal />
-  </>
-);
+  return (
+    <>
+      <button type="button" className="demo-badge" onClick={() => setIsOpen(true)} aria-haspopup="dialog">
+        <span className="demo-badge__dot" aria-hidden="true" />
+        {t('demo_banner', 'Demo personal · info')}
+      </button>
+      <DevNoticeModal isOpen={isOpen} setIsOpen={setIsOpen} />
+    </>
+  );
+};
 
 export default DemoNotice;
